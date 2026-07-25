@@ -1,11 +1,13 @@
 const { useState, useEffect } = React
 
-import { bookList } from '../services/BookList.jsx'
+import { BookDetails } from '../cmps/BookDetails.jsx'
+import { BookFilter } from '../cmps/BookFilter.jsx'
+import { BookList } from '../cmps/BookList.jsx'
 
 import { bookService } from '../services/book.service.js'
 
 export function BookIndex(){
-    const [book, setBooks ] = useState([])//why we do []
+    const [books, setBooks ] = useState([])//why we do []
     const [filterBy, setFilterBy] = useState(bookService.getDefaultFilter)
     const [selectedBook, setSelectedBook] = useState(null)//why null?
 
@@ -24,13 +26,23 @@ export function BookIndex(){
         .then(()=> setBooks(prev =>
             prev.filter(book => book.id !== bookId))) 
     }
-
-
-
-    if (!books) return <div>Loading...</div>
+    function onSetSelectedBook(book){
+        setSelectedBook(book)
+    }
 
     return <section className="book-index">
             <h2>Book Collection</h2>
+
+            <BookList
+            books={books}
+            onRemoveBook={onRemoveBook}
+            onSetSelectedBook={onSetSelectedBook}/>
+
+            
+        <BookDetails 
+            selectedBook={selectedBook} 
+            onCloseDetails={() => setSelectedBook(null)}/>
+
             
         
     </section>
