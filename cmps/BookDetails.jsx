@@ -1,20 +1,50 @@
-const { useEffect, useRef } = React
+const { useState, useEffect ,useRef} = React
+const { useParams, Link, useNavigate } = ReactRouterDOM
 
-export function BookDetails({ selectedBook, onCloseDetails }) {
-  const dialogRef = useRef()
+import { Loader } from '../cmps/Loader.jsx'
+import { bookService } from '../services/book.service.js'
+
+
+export function BookDetails() {
+  const [book, setBook] = useState()
+  const [ isLoading, setIsLoading ] = useState(true)
+
+  const {id: bookId} = useParams()
+
+  const navigate = useNavigate()
+  const dialogRef = useRef(null)
 
   useEffect(() => {
-    if (selectedBook) dialogRef.current.showModal()
-    else dialogRef.current.close()
-  }, [selectedBook])
+    setIsLoading(true)
+
+    bookService.get(bookId)
+    .then(book => setBook(book))
+    .catch(err => console.log(err))
+            .finally(() => setIsLoading(false))
+  },[bookId])
+
+  useEffect(() => {
+    if (book && dialogRef.current) {
+      dialogRef.current.showModal()
+    }
+  }, [book])
+
+  function onCloseDetails() {
+    if (dialogRef.current) {
+      dialogRef.current.close()
+    }
+    navigate('/book')
+  }
+
+    if (!book || isLoading) return <Loader />
 
   function difficulty() {
-    if (selectedBook.pageCount < 100) return "Light Reading"
-    else if (selectedBook.pageCount >= 500) return "Serious Reading"
+    if (book.pageCount < 100) return "Light Reading"
+    else if (book.pageCount >= 500) return "Serious Reading"
     else return "Descent Reading"
   }
   function currency() {
-    switch (selectedBook.listPrice.currencyCode) {
+    switch (book.listPrice.currencyCode) {
       case "USD":
         return "$"
       case "ILS":
@@ -25,10 +55,9 @@ export function BookDetails({ selectedBook, onCloseDetails }) {
         return ""
     }
   }
-
   function priceClass() {
     const classList = ["price"]
-    const { amount } = selectedBook.listPrice
+    const { amount } = book.listPrice
 
     if (amount > 150) classList.push("red")
     if (amount > 20) classList.push("green")
@@ -37,33 +66,33 @@ export function BookDetails({ selectedBook, onCloseDetails }) {
   }
 
   return (
-    <dialog onClose={onCloseDetails} ref={dialogRef} closedby="any">
-      {selectedBook && (
+    <dialog ref={dialogRef} onClose={onCloseDetails}>
+
         <div className="book-details-dialog">
           <section className="book-details-image-container">
-            <img src={selectedBook.thumbnail} alt={selectedBook.title} />
+            <img src={book.thumbnail} alt={book.title} />
           </section>
 
           <section className="book-details-container">
             <section className="book-main-info-container">
-              <h2>{selectedBook && selectedBook.title}</h2>
-              <h3>{selectedBook && selectedBook.subtitle}</h3>
-              <span className="author">{selectedBook.authors.join()}</span>
+              <h2>{ book.title}</h2>
+              <h3>{book.subtitle}</h3>
+              <span className="author">{book.authors.join()}</span>
 
               <section className="book-details-info">
                 <span className="book-release-date">
                   <span className="release-date">
-                    {selectedBook.publishedDate}
+                    {book.publishedDate}
                   </span>
                 </span>
                 <span className="book-page-count">
                   <span className="page-count">
-                    {selectedBook.pageCount} ({difficulty()})
+                    {book.pageCount} ({difficulty()})
                   </span>
                 </span>
                 <span className="book-main-category">
                   <span className="tag main-category">
-                    {selectedBook.categories[0]}
+                    {book.categories[0]}
                   </span>
                 </span>
               </section>
@@ -71,14 +100,13 @@ export function BookDetails({ selectedBook, onCloseDetails }) {
 
             <section className="book-description-container">
               <h3>Description</h3>
-              <p className="book-description">{selectedBook.description}</p>
+              <p className="book-description">{book.description}</p>
             </section>
 
             <section className="book-metadata-container">
               <span className="book-categories">
                 <h3>Categories</h3>
-                {selectedBook &&
-                  selectedBook.categories.map((categorie, idx) => {
+                { book.categories.map((categorie, idx) => {
                     return (
                       <span className="tag book-lang-tag" key={categorie + idx}>
                         {categorie}
@@ -89,17 +117,17 @@ export function BookDetails({ selectedBook, onCloseDetails }) {
               <span className="book-language">
                 <h3>Languge</h3>
                 <span className="tag book-lang-tag">
-                  {selectedBook.language}
+                  {book.language}
                 </span>
               </span>
               <div className="book-price">
                 <span className={priceClass()}>
                   <span className="book-price-currency">{currency()}</span>
-                  {selectedBook.listPrice.amount}
+                  {book.listPrice.amount}
                 </span>
-                {selectedBook.listPrice.isOnSale && (
+                {book.listPrice.isOnSale && (
                   <span
-                    className={`tag book-on-sale-tag ${selectedBook.listPrice.isOnSale && "sale"}`}
+                    className={`tag book-on-sale-tag ${book.listPrice.isOnSale && "sale"}`}
                   >
                     On Sale
                   </span>
@@ -108,9 +136,9 @@ export function BookDetails({ selectedBook, onCloseDetails }) {
             </section>
           </section>
 
-          {selectedBook.ageStatus === "Vintage" ? (
+          {book.ageStatus === "Vintage" ? (
             <span className="splash">Vintage</span>
-          ) : selectedBook.ageStatus === "New" ? (
+          ) : book.ageStatus === "New" ? (
             <span className="splash">New</span>
           ) : (
             ""
@@ -118,8 +146,16 @@ export function BookDetails({ selectedBook, onCloseDetails }) {
           <span className="close-button" onClick={onCloseDetails}>
             Close
           </span>
+          
+          <span>
+        <Link to={`/book/${book.prevBookId}`} ><button>Prev</button></Link>
+
+        <Link to={`/book/${book.nextBookId}`} ><button>Next</button></Link>
+        <span> | </span>
+        <Link to="/book"><button>Back</button></Link>
+          </span>
         </div>
-      )}
+      
     </dialog>
   )
 }
