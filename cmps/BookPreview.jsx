@@ -1,9 +1,8 @@
 
 export function BookPreview({book}){
-    console.log('book is:', book)
     return <article className="book-preview">
-        <h2>title: {book.title}</h2>
-        <p>price: {book.listPrice.amount}</p>
         <img src={`${book.thumbnail}`} alt={book.title} />
+        <p className="item-title">{book.title}</p>
+        <p className="item-price">price: {book.listPrice.amount}</p>
         </article>
 }

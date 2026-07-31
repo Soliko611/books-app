@@ -11,22 +11,43 @@ export const bookService = {
   save,
   getEmptyBook,
   getDefaultFilter,
-  getPriceStats,
-  getCategoryStats,
+  // getPriceStats,
+  // getCategoryStats,
 }
 // For Debug (easy access from console):
 window.bs = bookService
 
 function query(filterBy = {}) {
   return storageService.query(BOOK_KEY).then((books) => {
-    if (filterBy.txt) {
-      const regExp = new RegExp(filterBy.txt, "i")
+    if (filterBy.title) {
+      const regExp = new RegExp(filterBy.title, "i")
       books = books.filter((book) => regExp.test(book.title))
     }
 
-    if (filterBy.minPrice) {
-      books = books.filter((book) => book.listPrice.amount >= filterBy.minPrice)
+    if (filterBy.listPrice) {
+      books = books.filter((book) => book.listPrice.amount >= filterBy.listPrice)
     }
+    
+            if (filterBy.author) {
+                const regExp = new RegExp(filterBy.author, 'i')
+                books = books.filter((book) => regExp.test(book.authors[0]))
+            }
+
+            if (filterBy.publishDate) {
+                books = books.filter((book) => book.publishedDate >= filterBy.publishDate)
+            }
+
+            if (filterBy.pageCount) {
+                books = books.filter((book) => book.pageCount <= filterBy.pageCount)
+            }
+
+            if (filterBy.language) {
+                books = books.filter((book) => book.language === filterBy.language)
+            }
+
+            if (filterBy.category) {
+                books = books.filter((book) => book.categories[0] === filterBy.category)
+            }
 
     return books
   })
@@ -55,37 +76,44 @@ function getEmptyBook(title = "", price = "", author = "") {
   return { title, price, author }
 }
 
-function getDefaultFilter(filterBy = { txt: "", minPrice: 0 }) {
-  return { txt: filterBy.txt, minPrice: filterBy.minPrice }
+function getDefaultFilter() {
+    return { 
+        title: '', 
+        listPrice: 0, 
+        author: '',
+        publishDate: 0,
+        pageCount: 0,
+        language: '',
+        category : '',
+    }
 }
 
-function getPriceStats() {
-  return storageService.query(BOOK_KEY).then((books) => {
-    const bookCountByPriceMap = _getBookCountByPriceMap(books)
-    const data = Object.keys(bookCountByPriceMap).map((priceName) => ({
-      title: priceName,
-      value: bookCountByPriceMap[priceName],
-    }))
-    return data
-  })
-}
+// function getPriceStats() {
+//   return storageService.query(BOOK_KEY).then((books) => {
+//     const bookCountByPriceMap = _getBookCountByPriceMap(books)
+//     const data = Object.keys(bookCountByPriceMap).map((priceName) => ({
+//       title: priceName,
+//       value: bookCountByPriceMap[priceName],
+//     }))
+//     return data
+//   })
+// }
 
-function getCategoryStats() {
-  return storageService.query(BOOK_KEY).then((books) => {
-    const bookCountByCategoryMap = _getBookCountByCategoryMap(books)
-    const data = Object.keys(bookCountByCategoryMap).map((category) => ({
-      title: category,
-      value: Math.round(
-        (bookCountByCategoryMap[category] / books.length) * 100,
-      ),
-    }))
-    return data
-  })
-}
+// function getCategoryStats() {
+//   return storageService.query(BOOK_KEY).then((books) => {
+//     const bookCountByCategoryMap = _getBookCountByCategoryMap(books)
+//     const data = Object.keys(bookCountByCategoryMap).map((category) => ({
+//       title: category,
+//       value: Math.round(
+//         (bookCountByCategoryMap[category] / books.length) * 100,
+//       ),
+//     }))
+//     return data
+//   })
+// }
 function _createBooks() {
-  let books = utilService.loadFromStorage(BOOK_KEY)
+  var books = utilService.loadFromStorage(BOOK_KEY)
   if (!books || !books.length) {
-    books = []
     const ctgs = ["Love", "Fiction", "Poetry", "Computers", "Religion"]
     for (let i = 0; i < 20; i++) {
         const book = {
@@ -111,43 +139,43 @@ function _createBooks() {
   utilService.saveToStorage(BOOK_KEY, books)
 }
 
-function _createBook(title, price, author) {
-  const book = getEmptyBook(title, price, author)
+function _createBook(title, price = 250, author) {
+  const book = getEmptyBook(title, listPrice, author)
   book.id = utilService.makeId()
   return book
 }
 
-function _setNextPrevBookId(book) {
-  return storageService.query(BOOK_KEY).then((books) => {
-    const bookIdx = books.findIndex((currBook) => currBook.id === book.id)
-    const nextBook = books[bookIdx + 1] ? books[bookIdx + 1] : books[0]
-    const prevBook = books[bookIdx - 1]
-      ? books[bookIdx - 1]
-      : books[books.length - 1]
-    book.nextBookId = nextBook.id
-    book.prevBookId = prevBook.id
-    return book
-  })
-}
+// function _setNextPrevBookId(book) {
+//   return storageService.query(BOOK_KEY).then((books) => {
+//     const bookIdx = books.findIndex((currBook) => currBook.id === book.id)
+//     const nextBook = books[bookIdx + 1] ? books[bookIdx + 1] : books[0]
+//     const prevBook = books[bookIdx - 1]
+//       ? books[bookIdx - 1]
+//       : books[books.length - 1]
+//     book.nextBookId = nextBook.id
+//     book.prevBookId = prevBook.id
+//     return book
+//   })
+// }
 
-function _getBookCountByPriceMap(books) {
-  const bookCountByPriceMap = books.reduce(
-    (map, book) => {
-      if (book.listPrice.amount < 80) map.cheap++
-      else if (book.listPrice.amount < 150) map.normal++
-      else map.expensive++
-      return map
-    },
-    { cheap: 0, normal: 0, expensive: 0 },
-  )
-  return bookCountByPriceMap
-}
+// function _getBookCountByPriceMap(books) {
+//   const bookCountByPriceMap = books.reduce(
+//     (map, book) => {
+//       if (book.listPrice.amount < 80) map.cheap++
+//       else if (book.listPrice.amount < 150) map.normal++
+//       else map.expensive++
+//       return map
+//     },
+//     { cheap: 0, normal: 0, expensive: 0 },
+//   )
+//   return bookCountByPriceMap
+// }
 
-function _getBookCountByCategoryMap(books) {
-  const bookCountByCategoryMap = books.reduce((map, book) => {
-    if (!map[book.title]) map[book.title] = 0
-    map[book.title]++
-    return map
-  }, {})
-  return bookCountByCategoryMap
-}
+// function _getBookCountByCategoryMap(books) {
+//   const bookCountByCategoryMap = books.reduce((map, book) => {
+//     if (!map[book.title]) map[book.title] = 0
+//     map[book.title]++
+//     return map
+//   }, {})
+//   return bookCountByCategoryMap
+// }

@@ -16,7 +16,7 @@ export function AppHeader({ page = 'home', onSetPage }) {
                 <span> | </span>
                 <a href="#" className={(page === 'BookIndex') ? 'active' : ''}
                     onClick={(ev) => onSetPage('BookIndex')}>
-                    Book Index
+                    Books
                 </a>
             </nav>
         </section>
