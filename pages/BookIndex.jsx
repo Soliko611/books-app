@@ -27,10 +27,10 @@ export function BookIndex() {
       .then(() => {
         setBooks((prev) => prev.filter((book) => book.id !== bookId))
         onClearFilter()
-        showSuccessMsg(`Car ${carId} deleted`)
+        showSuccessMsg(`Book ${bookId} deleted`)
       })
       .catch(err => {
-        showSuccessMsg(`Car ${carId} deleted`)
+        showSuccessMsg(`Couldn't delete Book ${bookId} deleted`)
       })
 
       }
@@ -40,11 +40,11 @@ export function BookIndex() {
   }
   
 	function onClearFilter() {
-		setFilterBy(carService.getDefaultFilter())
+		setFilterBy(bookService.getDefaultFilter())
 	}
 
 
-  if (!cars)
+  if (!books)
     return (
       <div className="loader">
         <img src="./assets/img/loader.svg" alt="A loader." />

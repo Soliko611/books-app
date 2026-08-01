@@ -23,31 +23,36 @@ function query(filterBy = {}) {
       const regExp = new RegExp(filterBy.title, "i")
       books = books.filter((book) => regExp.test(book.title))
     }
+    const minPrice = typeof filterBy.listPrice === 'object' 
+      ? filterBy.listPrice.amount 
+      : filterBy.listPrice
 
-    if (filterBy.listPrice) {
-      books = books.filter((book) => book.listPrice.amount >= filterBy.listPrice)
+    if (minPrice) {
+      books = books.filter(
+        (book) => book.listPrice && book.listPrice.amount >= minPrice
+      )}
+
+    if (filterBy.author) {
+      const regExp = new RegExp(filterBy.author, "i")
+      books = books.filter(
+        (book) => book.authors && book.authors[0] && regExp.test(book.authors[0])
+      )
     }
-    
-            if (filterBy.author) {
-                const regExp = new RegExp(filterBy.author, 'i')
-                books = books.filter((book) => regExp.test(book.authors[0]))
-            }
+    if (filterBy.publishDate) {
+      books = books.filter((book) => book.publishedDate >= filterBy.publishDate)
+    }
 
-            if (filterBy.publishDate) {
-                books = books.filter((book) => book.publishedDate >= filterBy.publishDate)
-            }
+    if (filterBy.pageCount) {
+      books = books.filter((book) => book.pageCount <= filterBy.pageCount)
+    }
 
-            if (filterBy.pageCount) {
-                books = books.filter((book) => book.pageCount <= filterBy.pageCount)
-            }
+    if (filterBy.language) {
+      books = books.filter((book) => book.language === filterBy.language)
+    }
 
-            if (filterBy.language) {
-                books = books.filter((book) => book.language === filterBy.language)
-            }
-
-            if (filterBy.category) {
-                books = books.filter((book) => book.categories[0] === filterBy.category)
-            }
+    if (filterBy.category) {
+      books = books.filter((book) => book.categories && book.categories[0] === filterBy.category)
+    }
 
     return books
   })
@@ -71,21 +76,30 @@ function save(book) {
     return storageService.post(BOOK_KEY, book)
   }
 }
-
-function getEmptyBook(title = "", price = "", author = "") {
-  return { title, price, author }
+function getEmptyBook(title = "", amount = 0, author = "") {
+  return {
+    title,
+    authors: author ? [author] : [],
+    listPrice: {
+      amount,
+      currencyCode: "EUR",
+      isOnSale: false,
+    },
+  }
 }
 
 function getDefaultFilter() {
-    return { 
-        title: '', 
-        listPrice: 0, 
-        author: '',
-        publishDate: 0,
-        pageCount: 0,
-        language: '',
-        category : '',
-    }
+  return {
+    title: "",
+    listPrice: {
+      amount: 0,
+    },
+    author: "",
+    publishDate: 0,
+    pageCount: 0,
+    language: "",
+    category: "",
+  }
 }
 
 // function getPriceStats() {
@@ -112,51 +126,54 @@ function getDefaultFilter() {
 //   })
 // }
 function _createBooks() {
-  var books = utilService.loadFromStorage(BOOK_KEY)
+  let books = utilService.loadFromStorage(BOOK_KEY)
+
+  const ctgs = ["Love", "Fiction", "Poetry", "Computers", "Religion"]
   if (!books || !books.length) {
-    const ctgs = ["Love", "Fiction", "Poetry", "Computers", "Religion"]
+    books = []
     for (let i = 0; i < 20; i++) {
-        const book = {
-            id: utilService.makeId(),
-            title: utilService.makeLorem(2),
-            subtitle: utilService.makeLorem(4),
-            authors: [utilService.makeLorem(1)],
-            publishedDate: utilService.getRandomIntInclusive(1950, 2024),
-            description: utilService.makeLorem(20),
-      pageCount: utilService.getRandomIntInclusive(20, 600),
-      categories: [ctgs[utilService.getRandomIntInclusive(0, ctgs.length - 1)]],
-      thumbnail: `http://coding-academy.org/books-photos/${i + 1}.jpg`,
-      language: "en",
-      listPrice: {
+      const book = {
+        id: utilService.makeId(),
+        title: utilService.makeLorem(2),
+        subtitle: utilService.makeLorem(4),
+        authors: [utilService.makeLorem(1)],
+        publishedDate: utilService.getRandomIntInclusive(1950, 2024),
+        description: utilService.makeLorem(20),
+        pageCount: utilService.getRandomIntInclusive(20, 600),
+        categories: [
+          ctgs[utilService.getRandomIntInclusive(0, ctgs.length - 1)],
+        ],
+        thumbnail: `http://coding-academy.org/books-photos/${i + 1}.jpg`,
+        language: "en",
+        listPrice: {
           amount: utilService.getRandomIntInclusive(80, 500),
           currencyCode: "EUR",
           isOnSale: Math.random() > 0.7,
         },
+      }
+      books.push(book)
     }
-    books.push(book)
-}
+    utilService.saveToStorage(BOOK_KEY, books)
   }
-  utilService.saveToStorage(BOOK_KEY, books)
 }
-
-function _createBook(title, price = 250, author) {
-  const book = getEmptyBook(title, listPrice, author)
+function _createBook(title, amount = 250, author) {
+  const book = getEmptyBook(title, amount, author)
   book.id = utilService.makeId()
   return book
 }
 
-// function _setNextPrevBookId(book) {
-//   return storageService.query(BOOK_KEY).then((books) => {
-//     const bookIdx = books.findIndex((currBook) => currBook.id === book.id)
-//     const nextBook = books[bookIdx + 1] ? books[bookIdx + 1] : books[0]
-//     const prevBook = books[bookIdx - 1]
-//       ? books[bookIdx - 1]
-//       : books[books.length - 1]
-//     book.nextBookId = nextBook.id
-//     book.prevBookId = prevBook.id
-//     return book
-//   })
-// }
+function _setNextPrevBookId(book) {
+  return storageService.query(BOOK_KEY).then((books) => {
+    const bookIdx = books.findIndex((currBook) => currBook.id === book.id)
+    const nextBook = books[bookIdx + 1] ? books[bookIdx + 1] : books[0]
+    const prevBook = books[bookIdx - 1]
+      ? books[bookIdx - 1]
+      : books[books.length - 1]
+    book.nextBookId = nextBook.id
+    book.prevBookId = prevBook.id
+    return book
+  })
+}
 
 // function _getBookCountByPriceMap(books) {
 //   const bookCountByPriceMap = books.reduce(

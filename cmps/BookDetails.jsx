@@ -4,6 +4,7 @@ const { useParams, Link, useNavigate } = ReactRouterDOM
 import { Loader } from '../cmps/Loader.jsx'
 import { bookService } from '../services/book.service.js'
 
+import{addReview} from '../cmps/addReview.jsx'
 
 export function BookDetails() {
   const [book, setBook] = useState()
