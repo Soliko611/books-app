@@ -1,18 +1,25 @@
 const { useState, useEffect ,useRef} = React
-const { useParams, Link, useNavigate } = ReactRouterDOM
+const { Link } = ReactRouterDOM
+const { useParams, useNavigate } = ReactRouter
 
-import { Loader } from '../cmps/Loader.jsx'
 import { bookService } from '../services/book.service.js'
+import { showSuccessMsg, showErrorMsg } from '../services/event-bus.service.js'
 
 import{addReview} from '../cmps/addReview.jsx'
+import { ReviewList } from '../cmps/ReviewList.jsx'
+
+import { LongTxt } from '../cmps/LongTxt.jsx'
+
+import { Loader } from '../cmps/Loader.jsx'
 
 export function BookDetails() {
-  const [book, setBook] = useState()
+  const [book, setBook] = useState(null)
+  
   const [ isLoading, setIsLoading ] = useState(true)
 
   const {id: bookId} = useParams()
-
   const navigate = useNavigate()
+  
   const dialogRef = useRef(null)
 
   useEffect(() => {
@@ -65,6 +72,32 @@ export function BookDetails() {
 
     return classList.join(" ")
   }
+  
+	function onAddReview(reviewToAdd) {
+		console.log('review to add', reviewToAdd)
+		bookService.addReview(bookId, reviewToAdd)
+			.then(updatedBook => {
+				setBook(updatedBook)
+				showSuccessMsg('Review saved successfully')
+			})
+			.catch(err => {
+				console.log('err:', err)
+				showErrorMsg('Error saving review')
+			})
+	}
+
+	function onRemoveReview(reviewId) {
+		bookService.removeReview(bookId, reviewId)
+			.then(updatedBook => {
+				setBook(updatedBook)
+				showSuccessMsg('Review deleted successfully')
+			})
+			.catch(err => {
+				console.log('err:', err)
+				showErrorMsg('Error deleting review')
+				navigate('/book')
+			})
+	}
 
   return (
     <dialog ref={dialogRef} onClose={onCloseDetails}>
@@ -148,7 +181,7 @@ export function BookDetails() {
             Close
           </span>
           
-          <span>
+          <span className="actions">
         <Link to={`/book/${book.prevBookId}`} ><button>Prev</button></Link>
 
         <Link to={`/book/${book.nextBookId}`} ><button>Next</button></Link>
@@ -156,7 +189,15 @@ export function BookDetails() {
         <Link to="/book"><button>Back</button></Link>
           </span>
         </div>
-      
+
+			<section className="reviews">
+				<h4>Reviews:</h4>
+				 
+                <ReviewList 
+                    reviews={book.reviews} 
+                    onAddReview={onAddReview} 
+                    onRemoveReview={onRemoveReview} />
+			</section> 
     </dialog>
   )
 }

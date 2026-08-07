@@ -1,5 +1,6 @@
 import { utilService } from "./util.service.js"
 import { storageService } from "./async-storage.service.js"
+import { googleBooks } from '../data/google-books.js'
 
 const BOOK_KEY = "bookDB"
 _createBooks()
@@ -11,6 +12,11 @@ export const bookService = {
   save,
   getEmptyBook,
   getDefaultFilter,
+  getEmptyReview,
+	addReview,
+	removeReview,
+  getGoogleBooks,
+    addGoogleBook,
   // getPriceStats,
   // getCategoryStats,
 }
@@ -162,6 +168,38 @@ function _createBook(title, amount = 250, author) {
   return book
 }
 
+function getGoogleBooks(searchTxt) {
+    const regex = new RegExp(searchTxt, 'i')
+    const books = 
+        googleBooks.items.filter(book => 
+            regex.test(book.volumeInfo.title))
+
+    return Promise.resolve(books)
+}
+
+function addGoogleBook(googleBook) {
+    const { title, description, authors, publishedDate, categories, pageCount, language, imageLinks } = googleBook.volumeInfo
+    const { thumbnail } = imageLinks
+
+    const book = {
+        title,
+        subtitle: utilService.makeLorem(5),
+        authors,
+        publishedDate: publishedDate.slice(0, 4),
+        description,
+        pageCount,
+        categories,
+        thumbnail,
+        language,
+        listPrice: {
+            amount: utilService.getRandomIntInclusive(30, 260),
+            currencyCode: 'USD',
+            isOnSale: Math.random() > 0.5 ? true : false,
+        }
+    }
+    return save(book)
+}
+
 function _setNextPrevBookId(book) {
   return storageService.query(BOOK_KEY).then((books) => {
     const bookIdx = books.findIndex((currBook) => currBook.id === book.id)
@@ -173,6 +211,31 @@ function _setNextPrevBookId(book) {
     book.prevBookId = prevBook.id
     return book
   })
+}
+function getEmptyReview() {
+	return {
+		fullname: '',
+		rating: '',
+		readAt: '',
+	}
+}
+
+function addReview(bookId, review) {
+	review.id = utilService.makeId()
+	return get(bookId)
+		.then(book => {
+			if (book.reviews) book.reviews.push(review)
+			else book.reviews = [review]
+			return book
+		})
+		.then(book => storageService.put(BOOKS_KEY, book))
+}
+
+function removeReview(bookId, reviewId) {
+	return get(bookId).then(book => {
+		book.reviews = book.reviews.filter(review => review.id !== reviewId)
+		return storageService.put(BOOKS_KEY, book)
+	})
 }
 
 // function _getBookCountByPriceMap(books) {

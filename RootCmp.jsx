@@ -1,14 +1,13 @@
 const { Routes, Route, HashRouter: Router } = ReactRouterDOM
-import { AppHeader } from "./cmps/AppHeader.jsx"
 
+import { AppHeader } from "./cmps/AppHeader.jsx"
 import { Home } from "./pages/Home.jsx"
 import { About } from "./pages/About.jsx"
 import { BookIndex } from "./pages/BookIndex.jsx"
 import { BookDetails } from "./cmps/BookDetails.jsx"
-
 import { BookEdit } from './pages/BookEdit.jsx'
 import { UserMsg } from './cmps/UserMsg.jsx'
-
+import { AddGoogleBook } from './pages/AddGoogleBook.jsx'
 
 export function RootCmp() {
   return (
@@ -25,6 +24,8 @@ export function RootCmp() {
             <Route path="/book/edit" element={<BookEdit />} />
             <Route path="/book/edit/:id" element={<BookEdit />} />
             <Route path="/book/:id" element={<BookDetails />} />
+            <Route path="/add-google-book" element={<AddGoogleBook />} />
+          
           </Routes>
         </main>
       </section>

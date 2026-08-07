@@ -1,6 +1,8 @@
+import { UserMsg } from './UserMsg.jsx'
+
 const { NavLink } = ReactRouterDOM
 
-export function AppHeader({ page = 'home', onSetPage }) {
+export function AppHeader({}) {
 
     return <header className="app-header full main-layout">
         <section className="header-container">
@@ -11,7 +13,10 @@ export function AppHeader({ page = 'home', onSetPage }) {
 					<NavLink to="/about">About</NavLink>
 					<span> | </span>
 					<NavLink to="/book">Books</NavLink>
-				</nav>
+                    <span> | </span>
+                    <NavLink to="/add-google-book">Add Google Book</NavLink>
+                </nav>
+                <UserMsg />
         </section>
     </header>
 }
