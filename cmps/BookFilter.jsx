@@ -1,3 +1,5 @@
+import { bookService } from "../services/book.service"
+
 const { useState, useEffect } = React
 
 export function BookFilter({ filterBy, setFilterBy }) {
@@ -14,6 +16,11 @@ export function BookFilter({ filterBy, setFilterBy }) {
       [name]: type === "number" ? +value : value,
     }))
   }
+  
+    function clearFilter() {
+        setFilterByToEdit(bookService.getDefaultFilter())
+    }
+
 
   return (
     <section>
@@ -22,7 +29,7 @@ export function BookFilter({ filterBy, setFilterBy }) {
           <legend>Filter Options</legend>
           <input
             type="text"
-            name="txt"
+            name="title"
             placeholder="title"
             onChange={handleChange}
             value={filterByToEdit.title}
